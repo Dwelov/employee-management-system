@@ -1,17 +1,13 @@
 package com.employee.bst.model;
 
-import com.fasterxml.jackson.annotation.JsonCreator;
-import com.fasterxml.jackson.annotation.JsonProperty;
-
 /**
  * Simple Employee model with only Employee ID as required.
- * Uses Jackson annotations for JSON serialization/deserialization.
+ * Persistence stores IDs only, so this model has no library dependencies.
  */
 public class Employee {
     private final int id;
 
-    @JsonCreator
-    public Employee(@JsonProperty("id") int id) {
+    public Employee(int id) {
         this.id = id;
     }
 

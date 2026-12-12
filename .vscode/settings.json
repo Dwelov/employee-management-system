@@ -1,0 +1,10 @@
+{
+  "java.project.sourcePaths": [
+    "app/src/main/java",
+    "app/src/test/java"
+  ],
+  "java.project.outputPath": "app/target/classes",
+  "java.project.referencedLibraries": [
+    "app/deps/*.jar"
+  ]
+}

@@ -1,4 +1,4 @@
-# Employee Management System (BST)
+# Employee Management System
 
 An academic project that implements an **Employee Management System** backed by a **Binary Search Tree (BST)** keyed on Employee ID. It ships with an interactive menu-driven CLI (REPL) and JSON/CSV file persistence.
 

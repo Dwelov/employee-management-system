@@ -135,7 +135,7 @@ flowchart LR
 | `com.employee.bst.Main` | Entry point; parses `--format`, `--file`, `--help`; creates service and menu. |
 | `com.employee.bst.ui.Menu` | Owns the `Scanner`, prints menu/welcome/stats, validates input, dispatches choices. |
 | `com.employee.bst.service.EmployeeService` | Business logic; single owner of the `BST` and the active `Storage`. |
-| `datastructure.BST` / `BSTImpl` / `Node` | BST algorithms: recursive insert/search/delete (all three deletion cases), traversals, height/min/max, ID import/export. |
+| `datastructure.BST` / `BSTImpl` / `Node` | BST algorithms: iterative insert/search/min/max, single-path recursive delete (all three cases), traversals, height, ID import/export. |
 | `model.Employee` | Immutable value object keyed by `id`. |
 | `persistence.Storage` / `JsonStorage` / `CsvStorage` | Strategy interface and two file-format implementations. |
 
@@ -294,14 +294,14 @@ sequenceDiagram
     M->>S: insertEmployee(id)
     S->>S: reject id ≤ 0
     S->>B: insert(new Employee(id))
-    B->>N: insertRecursive(root, employee)
+    B->>N: iterative insert via parent/current pointers
     N-->>B: new node / duplicate ignored (size unchanged)
     B-->>S: true / false
     S-->>M: result
     M-->>U: ✅ inserted / ❌ duplicate
 ```
 
-Search and delete follow the same route: `Menu → EmployeeService → BSTImpl → recursive walk of Node tree`. Delete handles three cases — leaf, one child, and two children (replace with the inorder successor, then delete that successor).
+Search follows the same route as insert but walks the tree iteratively. Delete uses a single recursive path and handles three cases — leaf, one child, and two children (replace with the inorder successor, then unlink that successor). `size` is decremented exactly once.
 
 ### 4.3 Traversals
 
@@ -330,7 +330,7 @@ sequenceDiagram
     Note over M,F: SAVE (choice 7, or auto-save on exit)
     M->>S: save()
     S->>B: getAllIds()
-    B-->>S: sorted list of integer IDs (inorder)
+    B-->>S: preorder list of integer IDs (tree structure)
     S->>ST: save(ids, dataFile)
     ST->>F: write JSON array / CSV with "id" header
 
@@ -375,7 +375,7 @@ For every node `N`: all keys in `N.left` are **less** than `N.key`, all keys in 
 - **Complexity:** insert/search/delete average `O(log n)`, worst `O(n)`; traversals `O(n)`.
 - **Height convention:** empty tree = `-1`, single node = `0` (measured in edges).
 
-> **Known behavior:** saving writes IDs in inorder (sorted) order, and `BSTImpl.buildFromIds` re-inserts them in that order. A load therefore rebuilds a right-skewed tree (height can grow to `n-1`) even if the original tree was balanced. All operations remain functionally correct, but their cost degrades to `O(n)` after a load.
+> **Shape-preserving persistence:** saving writes IDs in **preorder** (`ROOT → LEFT → RIGHT`), and `BSTImpl.buildFromIds` re-inserts them in that same order. A load therefore rebuilds the exact original tree shape — it no longer degenerates into a right-skewed chain.
 
 ---
 
@@ -409,9 +409,27 @@ Project/
 
 ```bash
 cd app
-./build.sh test          # 54 tests via the JUnit console launcher
+./build.sh test          # 57 tests via the JUnit console launcher
 ```
 
 Coverage: insert (including duplicates/nulls), search, all three deletion cases, inorder/preorder/postorder exact ordering, height/min/max/clear, JSON and CSV save/load and file formats, format switching, and service CRUD/statistics. With Maven installed, `mvn clean test` works equivalently.
 
 See [`app/README.md`](app/README.md) for the extended menu walkthrough and academic notes.
+
+---
+
+## 9. Time Complexity
+
+Here `n` is the number of nodes and `h` is the tree height (`O(log n)` when balanced, `O(n)` when skewed).
+
+| Method | Best Case | Average Case | Worst Case | Extra Space | Notes |
+|---|---|---|---|---|---|
+| `insert` | O(1) | O(log n) | O(n) | O(1) | Iterative while loop; stops immediately on duplicate ID |
+| `search` | O(1) | O(log n) | O(n) | O(1) | Iterative while loop; halves search space each step when balanced |
+| `delete` | O(1) | O(log n) | O(n) | O(h) | Single recursive path; finds successor in O(h) without duplicate logic |
+| `min` / `max` | O(1) | O(log n) | O(n) | O(1) | Walks straight down leftmost or rightmost pointers |
+| Traversals (inorder, preorder, postorder) | O(n) | O(n) | O(n) | O(n) | Must visit every node once; stores n items in ArrayList |
+| `height` | O(n) | O(n) | O(n) | O(h) | Must inspect every subtree to find the longest edge path |
+| `size` / `isEmpty` / `clear` | O(1) | O(1) | O(1) | O(1) | Direct field access/reset |
+| `getAllIds` | O(n) | O(n) | O(n) | O(n) | Preorder traversal preserves original tree shape |
+| `buildFromIds` | O(n log n) | O(n log n) | O(n²) | O(1) | Calls O(h) insert n times |

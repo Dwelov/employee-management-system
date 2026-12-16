@@ -1,7 +1,6 @@
 package com.employee.bst.ui;
 
 import com.employee.bst.model.Employee;
-import com.employee.bst.persistence.Storage;
 import com.employee.bst.service.EmployeeService;
 
 import java.io.File;
@@ -74,12 +73,11 @@ public class Menu {
         System.out.println("│  6. Display Postorder                                        │");
         System.out.println("│  7. Save to File                                             │");
         System.out.println("│  8. Load from File                                           │");
-        System.out.println("│  9. Change Storage Format (JSON/CSV)                         │");
-        System.out.println("│ 10. Show Tree Statistics                                     │");
-        System.out.println("│ 11. Clear All Data                                           │");
+        System.out.println("│  9. Show Tree Statistics                                     │");
+        System.out.println("│ 10. Clear All Data                                           │");
         System.out.println("│  0. Exit                                                     │");
         System.out.println("└──────────────────────────────────────────────────────────────┘");
-        System.out.println("Current Format: " + service.getCurrentFormat().name() + " | File: " + service.getDataFile().getPath());
+        System.out.println("File: " + service.getDataFile().getPath());
         System.out.println("Employees in tree: " + service.getCount());
     }
 
@@ -93,11 +91,10 @@ public class Menu {
             case 6 -> handleDisplay(service.getPostorder(), "POSTORDER");
             case 7 -> handleSave();
             case 8 -> handleLoad();
-            case 9 -> handleChangeFormat();
-            case 10 -> handleStatistics();
-            case 11 -> handleClear();
+            case 9 -> handleStatistics();
+            case 10 -> handleClear();
             case 0 -> handleExit();
-            default -> printError("Invalid choice. Please enter a number 0-11.");
+            default -> printError("Invalid choice. Please enter a number 0-10.");
         }
     }
 
@@ -185,26 +182,6 @@ public class Menu {
         }
     }
 
-    private void handleChangeFormat() {
-        System.out.println();
-        System.out.println("Available formats:");
-        System.out.println("  1. JSON (default, human-readable)");
-        System.out.println("  2. CSV (spreadsheet compatible)");
-        int fmtChoice = readIntChoice("Select format (1-2): ");
-
-        Storage.Format format = switch (fmtChoice) {
-            case 1 -> Storage.Format.JSON;
-            case 2 -> Storage.Format.CSV;
-            default -> {
-                printError("Invalid choice. Keeping current format.");
-                yield service.getCurrentFormat();
-            }
-        };
-
-        service.setStorageFormat(format);
-        printSuccess("Storage format changed to " + format.name() + ". File: " + service.getDataFile().getPath());
-    }
-
     private void handleStatistics() {
         System.out.println();
         System.out.println("═══ TREE STATISTICS ═══");
@@ -212,7 +189,6 @@ public class Menu {
         System.out.println("  Tree Height:     " + service.getHeight());
         System.out.println("  Minimum ID:      " + (service.isEmpty() ? "N/A" : service.getMinId()));
         System.out.println("  Maximum ID:      " + (service.isEmpty() ? "N/A" : service.getMaxId()));
-        System.out.println("  Storage Format:  " + service.getCurrentFormat().name());
         System.out.println("  Data File:       " + service.getDataFile().getPath());
         System.out.println("  Is Empty:        " + service.isEmpty());
     }

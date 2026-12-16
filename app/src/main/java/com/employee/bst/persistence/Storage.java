@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Interface for data persistence strategies.
- * Supports different file formats for saving/loading employee IDs.
+ * CSV is the only supported format for saving/loading employee IDs.
  */
 public interface Storage {
     /**
@@ -25,36 +25,4 @@ public interface Storage {
      */
     List<Integer> load(File file) throws IOException;
 
-    /**
-     * Get the format this storage implementation handles.
-     */
-    Format getFormat();
-
-    /**
-     * Supported storage formats.
-     */
-    enum Format {
-        JSON("json"),
-        CSV("csv"),
-        BINARY("bin");
-
-        private final String extension;
-
-        Format(String extension) {
-            this.extension = extension;
-        }
-
-        public String getExtension() {
-            return extension;
-        }
-
-        public static Format fromString(String s) {
-            for (Format f : values()) {
-                if (f.name().equalsIgnoreCase(s) || f.extension.equalsIgnoreCase(s)) {
-                    return f;
-                }
-            }
-            throw new IllegalArgumentException("Unknown format: " + s);
-        }
-    }
 }

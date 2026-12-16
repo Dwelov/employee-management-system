@@ -4,7 +4,6 @@ import com.employee.bst.datastructure.BST;
 import com.employee.bst.datastructure.BSTImpl;
 import com.employee.bst.model.Employee;
 import com.employee.bst.persistence.Storage;
-import com.employee.bst.persistence.JsonStorage;
 import com.employee.bst.persistence.CsvStorage;
 
 import java.io.File;
@@ -19,20 +18,17 @@ public class EmployeeService {
     private final BST bst;
     private Storage storage;
     private File dataFile;
-    private Storage.Format currentFormat;
 
     public EmployeeService() {
         this.bst = new BSTImpl();
-        this.storage = new JsonStorage(); // Default to JSON
-        this.currentFormat = Storage.Format.JSON;
-        this.dataFile = new File("data/employees.json");
+        this.storage = new CsvStorage();
+        this.dataFile = new File("data/employees.csv");
     }
 
     public EmployeeService(Storage storage, File dataFile) {
         this.bst = new BSTImpl();
         this.storage = storage;
         this.dataFile = dataFile;
-        this.currentFormat = storage.getFormat();
     }
 
     /**
@@ -123,7 +119,7 @@ public class EmployeeService {
     }
 
     /**
-     * Save current tree to file using current format.
+     * Save current tree to the CSV file.
      */
     public void save() {
         try {
@@ -135,7 +131,7 @@ public class EmployeeService {
     }
 
     /**
-     * Load tree from file using current format.
+     * Load tree from the CSV file.
      */
     public void load() {
         try {
@@ -144,28 +140,6 @@ public class EmployeeService {
         } catch (IOException e) {
             throw new RuntimeException("Failed to load data", e);
         }
-    }
-
-    /**
-     * Set storage format and corresponding file.
-     */
-    public void setStorageFormat(Storage.Format format) {
-        this.currentFormat = format;
-        String fileName = "data/employees." + format.getExtension();
-        this.dataFile = new File(fileName);
-        this.storage = createStorage(format);
-    }
-
-    private Storage createStorage(Storage.Format format) {
-        return switch (format) {
-            case JSON -> new JsonStorage();
-            case CSV -> new CsvStorage();
-            case BINARY -> throw new UnsupportedOperationException("Binary format not yet implemented");
-        };
-    }
-
-    public Storage.Format getCurrentFormat() {
-        return currentFormat;
     }
 
     public File getDataFile() {

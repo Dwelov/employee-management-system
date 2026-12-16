@@ -1,8 +1,6 @@
 package com.employee.bst;
 
 import com.employee.bst.model.Employee;
-import com.employee.bst.persistence.Storage;
-import com.employee.bst.persistence.JsonStorage;
 import com.employee.bst.persistence.CsvStorage;
 import com.employee.bst.service.EmployeeService;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,6 +11,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -27,14 +26,18 @@ class EmployeeServiceTest {
     Path tempDir;
 
     private EmployeeService service;
-    private File jsonFile;
     private File csvFile;
 
     @BeforeEach
     void setUp() {
-        jsonFile = tempDir.resolve("employees.json").toFile();
         csvFile = tempDir.resolve("employees.csv").toFile();
         service = new EmployeeService();
+    }
+
+    @Test
+    @DisplayName("Default service uses the CSV file")
+    void defaultUsesCsvFile() {
+        assertTrue(service.getDataFile().getName().endsWith(".csv"));
     }
 
     @Nested
@@ -151,92 +154,6 @@ class EmployeeServiceTest {
     }
 
     @Nested
-    @DisplayName("JSON Persistence")
-    class JsonPersistence {
-        @Test
-        @DisplayName("Save and load JSON")
-        void saveLoadJson() throws IOException {
-            service.insertEmployee(10);
-            service.insertEmployee(20);
-            service.insertEmployee(5);
-
-            // Use custom service with JSON file
-            EmployeeService jsonService = new EmployeeService(new JsonStorage(), jsonFile);
-            jsonService.insertEmployee(10);
-            jsonService.insertEmployee(20);
-            jsonService.insertEmployee(5);
-
-            jsonService.save();
-
-            // Verify file exists
-            assertTrue(jsonFile.exists());
-
-            // Load into new service
-            EmployeeService loadedService = new EmployeeService(new JsonStorage(), jsonFile);
-            loadedService.load();
-
-            assertEquals(3, loadedService.getCount());
-            assertEquals(List.of(5, 10, 20),
-                loadedService.getInorder().stream().map(Employee::getId).toList());
-        }
-
-        @Test
-        @DisplayName("Save/reload preserves the exact tree structure")
-        void saveReloadPreservesShape() throws IOException {
-            EmployeeService jsonService = new EmployeeService(new JsonStorage(), jsonFile);
-            //       50
-            //      /  \
-            //     30   70
-            //    /
-            //   20
-            jsonService.insertEmployee(50);
-            jsonService.insertEmployee(30);
-            jsonService.insertEmployee(70);
-            jsonService.insertEmployee(20);
-
-            List<Integer> beforePreorder = jsonService.getPreorder().stream()
-                .map(Employee::getId).toList();
-            int beforeHeight = jsonService.getHeight();
-
-            jsonService.save();
-
-            EmployeeService reloaded = new EmployeeService(new JsonStorage(), jsonFile);
-            reloaded.load();
-
-            assertEquals(4, reloaded.getCount());
-            assertEquals(beforePreorder, reloaded.getPreorder().stream()
-                .map(Employee::getId).toList());
-            assertEquals(beforeHeight, reloaded.getHeight());
-
-            // A sorted (inorder) rebuild would be right-skewed with a greater height.
-            assertEquals(2, reloaded.getHeight());
-        }
-
-        @Test
-        @DisplayName("Load non-existent JSON returns empty")
-        void loadNonExistentJson() throws IOException {
-            EmployeeService jsonService = new EmployeeService(new JsonStorage(), jsonFile);
-            jsonService.load(); // Should not throw
-            assertEquals(0, jsonService.getCount());
-        }
-
-        @Test
-        @DisplayName("JSON file contains valid array")
-        void jsonFileFormat() throws IOException {
-            EmployeeService jsonService = new EmployeeService(new JsonStorage(), jsonFile);
-            jsonService.insertEmployee(10);
-            jsonService.insertEmployee(20);
-            jsonService.save();
-
-            String content = new String(java.nio.file.Files.readAllBytes(jsonFile.toPath()));
-            assertTrue(content.contains("10"));
-            assertTrue(content.contains("20"));
-            assertTrue(content.startsWith("["));
-            assertTrue(content.endsWith("]"));
-        }
-    }
-
-    @Nested
     @DisplayName("CSV Persistence")
     class CsvPersistence {
         @Test
@@ -282,38 +199,16 @@ class EmployeeServiceTest {
             csvService.load();
             assertEquals(0, csvService.getCount());
         }
-    }
-
-    @Nested
-    @DisplayName("Format Switching")
-    class FormatSwitching {
-        @Test
-        @DisplayName("Switch format changes file extension")
-        void switchFormat() {
-            assertEquals(Storage.Format.JSON, service.getCurrentFormat());
-            assertTrue(service.getDataFile().getName().endsWith(".json"));
-
-            service.setStorageFormat(Storage.Format.CSV);
-            assertEquals(Storage.Format.CSV, service.getCurrentFormat());
-            assertTrue(service.getDataFile().getName().endsWith(".csv"));
-        }
 
         @Test
-        @DisplayName("Data persists across format change (save/load)")
-        void dataPersistsAcrossFormat() throws IOException {
-            service.insertEmployee(10);
-            service.insertEmployee(20);
-            service.save(); // Save as JSON
-
-            // Switch to CSV and save
-            service.setStorageFormat(Storage.Format.CSV);
-            service.save();
-
-            // Load from CSV
-            EmployeeService csvService = new EmployeeService(new CsvStorage(), service.getDataFile());
+        @DisplayName("Load legacy id-only CSV rows")
+        void loadLegacyIdOnlyCsv() throws IOException {
+            Files.writeString(csvFile.toPath(), "\"id\"\n\"10\"\n\"20\"\n");
+            EmployeeService csvService = new EmployeeService(new CsvStorage(), csvFile);
             csvService.load();
-
             assertEquals(2, csvService.getCount());
+            assertEquals(List.of(10, 20),
+                csvService.getInorder().stream().map(Employee::getId).toList());
         }
     }
 

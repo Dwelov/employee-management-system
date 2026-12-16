@@ -72,9 +72,4 @@ public class CsvStorage implements Storage {
 
         return ids;
     }
-
-    @Override
-    public Format getFormat() {
-        return Format.CSV;
-    }
 }

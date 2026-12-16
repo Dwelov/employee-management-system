@@ -8,7 +8,6 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$PROJECT_DIR"
 
 # Dependency versions
-JACKSON_VERSION="2.17.0"
 OPENCSV_VERSION="5.8"
 JUNIT_VERSION="5.10.0"
 APACHE_COMMONS_VERSION="1.9.0"
@@ -28,11 +27,6 @@ download_dep() {
 }
 
 echo "Setting up dependencies..."
-
-# Jackson dependencies
-download_dep "https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/${JACKSON_VERSION}/jackson-databind-${JACKSON_VERSION}.jar" "jackson-databind-${JACKSON_VERSION}.jar"
-download_dep "https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-core/${JACKSON_VERSION}/jackson-core-${JACKSON_VERSION}.jar" "jackson-core-${JACKSON_VERSION}.jar"
-download_dep "https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-annotations/${JACKSON_VERSION}/jackson-annotations-${JACKSON_VERSION}.jar" "jackson-annotations-${JACKSON_VERSION}.jar"
 
 # OpenCSV
 download_dep "https://repo1.maven.org/maven2/com/opencsv/opencsv/${OPENCSV_VERSION}/opencsv-${OPENCSV_VERSION}.jar" "opencsv-${OPENCSV_VERSION}.jar"

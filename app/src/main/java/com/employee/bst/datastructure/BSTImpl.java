@@ -11,6 +11,7 @@ import java.util.List;
  * All operations are O(h) where h is the height of the tree.
  * Inorder traversal yields IDs in ascending sorted order.
  */
+
 public class BSTImpl implements BST {
     private Node root;
     private int size;
@@ -30,8 +31,6 @@ public class BSTImpl implements BST {
         Node parent = null;
         int compare = 0;
 
-        // Walk down to the insertion point using parent/current pointers.
-        // No recursion and no instance flag are needed to detect duplicates.
         while (current != null) {
             parent = current;
             compare = Integer.compare(employee.getId(), current.employee.getId());
@@ -79,12 +78,6 @@ public class BSTImpl implements BST {
         return size < oldSize;
     }
 
-    /**
-     * Deletes {@code id} from the subtree rooted at {@code current}.
-     * {@code size} is decremented exactly once, at the node that is physically
-     * unlinked. For a two-child node that is its inorder successor, not the
-     * node whose employee value was replaced.
-     */
     private Node deleteRecursive(Node current, int id) {
         if (current == null) {
             return null;
@@ -111,6 +104,7 @@ public class BSTImpl implements BST {
         // then remove the successor from the right subtree. The successor has no
         // left child, so its removal is a leaf/one-child case and decrements
         // size exactly once. No duplicate delete logic is required.
+
         Node successor = findMin(current.right);
         current.employee = successor.employee;
         current.right = deleteRecursive(current.right, successor.employee.getId());

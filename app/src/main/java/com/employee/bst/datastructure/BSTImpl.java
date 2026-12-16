@@ -14,12 +14,10 @@ import java.util.List;
 public class BSTImpl implements BST {
     private Node root;
     private int size;
-    private boolean inserted; // tracks whether last insert added a new node
 
     public BSTImpl() {
         this.root = null;
         this.size = 0;
-        this.inserted = false;
     }
 
     @Override
@@ -27,52 +25,51 @@ public class BSTImpl implements BST {
         if (employee == null) {
             throw new IllegalArgumentException("Employee cannot be null");
         }
-        inserted = false;
-        root = insertRecursive(root, employee);
-        return inserted;
-    }
 
-    private Node insertRecursive(Node current, Employee employee) {
-        if (current == null) {
-            size++;
-            inserted = true;
-            return new Node(employee);
+        Node current = root;
+        Node parent = null;
+        int compare = 0;
+
+        // Walk down to the insertion point using parent/current pointers.
+        // No recursion and no instance flag are needed to detect duplicates.
+        while (current != null) {
+            parent = current;
+            compare = Integer.compare(employee.getId(), current.employee.getId());
+            if (compare < 0) {
+                current = current.left;
+            } else if (compare > 0) {
+                current = current.right;
+            } else {
+                return false; // Duplicate ID - nothing inserted.
+            }
         }
 
-        int compare = Integer.compare(employee.getId(), current.employee.getId());
-
-        if (compare < 0) {
-            current.left = insertRecursive(current.left, employee);
-        } else if (compare > 0) {
-            current.right = insertRecursive(current.right, employee);
+        Node node = new Node(employee);
+        if (parent == null) {
+            root = node; // Empty tree.
+        } else if (compare < 0) {
+            parent.left = node;
         } else {
-            // Duplicate ID - do not insert, size not incremented
-            inserted = false;
-            return current;
+            parent.right = node;
         }
-
-        return current;
+        size++;
+        return true;
     }
 
     @Override
     public Employee search(int id) {
-        return searchRecursive(root, id);
-    }
-
-    private Employee searchRecursive(Node current, int id) {
-        if (current == null) {
-            return null;
+        Node current = root;
+        while (current != null) {
+            int compare = Integer.compare(id, current.employee.getId());
+            if (compare < 0) {
+                current = current.left;
+            } else if (compare > 0) {
+                current = current.right;
+            } else {
+                return current.employee;
+            }
         }
-
-        int compare = Integer.compare(id, current.employee.getId());
-
-        if (compare < 0) {
-            return searchRecursive(current.left, id);
-        } else if (compare > 0) {
-            return searchRecursive(current.right, id);
-        } else {
-            return current.employee;
-        }
+        return null;
     }
 
     @Override
@@ -82,44 +79,42 @@ public class BSTImpl implements BST {
         return size < oldSize;
     }
 
+    /**
+     * Deletes {@code id} from the subtree rooted at {@code current}.
+     * {@code size} is decremented exactly once, at the node that is physically
+     * unlinked. For a two-child node that is its inorder successor, not the
+     * node whose employee value was replaced.
+     */
     private Node deleteRecursive(Node current, int id) {
         if (current == null) {
             return null;
         }
 
         int compare = Integer.compare(id, current.employee.getId());
-
         if (compare < 0) {
             current.left = deleteRecursive(current.left, id);
             return current;
-        } else if (compare > 0) {
+        }
+        if (compare > 0) {
             current.right = deleteRecursive(current.right, id);
             return current;
-        } else {
-            // Found the node to delete
-            size--;
-
-            // Case 1: No children (leaf node)
-            if (current.left == null && current.right == null) {
-                return null;
-            }
-
-            // Case 2: One child
-            if (current.left == null) {
-                return current.right;
-            }
-            if (current.right == null) {
-                return current.left;
-            }
-
-            // Case 3: Two children
-            // Find inorder successor (minimum in right subtree)
-            Node successor = findMin(current.right);
-            current.employee = successor.employee;
-            // Delete the successor WITHOUT decrementing size again (already decremented above)
-            current.right = deleteRecursiveNoSizeChange(current.right, successor.employee.getId());
-            return current;
         }
+
+        // Found the node to delete.
+        if (current.left == null || current.right == null) {
+            // Case 1 (leaf) or Case 2 (one child): unlink this node.
+            size--;
+            return (current.left != null) ? current.left : current.right;
+        }
+
+        // Case 3 (two children): replace with the inorder successor's employee,
+        // then remove the successor from the right subtree. The successor has no
+        // left child, so its removal is a leaf/one-child case and decrements
+        // size exactly once. No duplicate delete logic is required.
+        Node successor = findMin(current.right);
+        current.employee = successor.employee;
+        current.right = deleteRecursive(current.right, successor.employee.getId());
+        return current;
     }
 
     private Node findMin(Node node) {
@@ -127,45 +122,6 @@ public class BSTImpl implements BST {
             node = node.left;
         }
         return node;
-    }
-
-    /**
-     * Delete helper that doesn't modify size (used for inorder successor deletion).
-     */
-    private Node deleteRecursiveNoSizeChange(Node current, int id) {
-        if (current == null) {
-            return null;
-        }
-
-        int compare = Integer.compare(id, current.employee.getId());
-
-        if (compare < 0) {
-            current.left = deleteRecursiveNoSizeChange(current.left, id);
-            return current;
-        } else if (compare > 0) {
-            current.right = deleteRecursiveNoSizeChange(current.right, id);
-            return current;
-        } else {
-            // Found the node to delete - NO size change
-            // Case 1: No children (leaf node)
-            if (current.left == null && current.right == null) {
-                return null;
-            }
-
-            // Case 2: One child
-            if (current.left == null) {
-                return current.right;
-            }
-            if (current.right == null) {
-                return current.left;
-            }
-
-            // Case 3: Two children - find inorder successor
-            Node successor = findMin(current.right);
-            current.employee = successor.employee;
-            current.right = deleteRecursiveNoSizeChange(current.right, successor.employee.getId());
-            return current;
-        }
     }
 
     @Override
@@ -236,14 +192,16 @@ public class BSTImpl implements BST {
 
     private int heightRecursive(Node node) {
         if (node == null) {
-            return -1; // Height of empty tree is -1 (edges)
+            return -1; // Height of empty tree is -1 (edges).
         }
         return 1 + Math.max(heightRecursive(node.left), heightRecursive(node.right));
     }
 
     @Override
     public int min() {
-        if (root == null) return -1;
+        if (root == null) {
+            return -1;
+        }
         Node current = root;
         while (current.left != null) {
             current = current.left;
@@ -253,7 +211,9 @@ public class BSTImpl implements BST {
 
     @Override
     public int max() {
-        if (root == null) return -1;
+        if (root == null) {
+            return -1;
+        }
         Node current = root;
         while (current.right != null) {
             current = current.right;
@@ -262,26 +222,29 @@ public class BSTImpl implements BST {
     }
 
     /**
-     * Returns all employee IDs as a list (for persistence).
-     * Uses inorder traversal to get sorted order.
+     * Returns all employee IDs in preorder (root, left, right) for persistence.
+     * Preorder preserves the tree shape: rebuilding with {@link #buildFromIds}
+     * in this order reproduces the original structure instead of degenerating
+     * into a right-skewed chain.
      */
     public List<Integer> getAllIds() {
         List<Integer> ids = new ArrayList<>();
-        collectIdsInorder(root, ids);
+        collectIdsPreorder(root, ids);
         return ids;
     }
 
-    private void collectIdsInorder(Node node, List<Integer> ids) {
+    private void collectIdsPreorder(Node node, List<Integer> ids) {
         if (node != null) {
-            collectIdsInorder(node.left, ids);
             ids.add(node.employee.getId());
-            collectIdsInorder(node.right, ids);
+            collectIdsPreorder(node.left, ids);
+            collectIdsPreorder(node.right, ids);
         }
     }
 
     /**
      * Builds tree from a list of IDs (for loading from persistence).
-     * Inserts in the given order - not necessarily balanced.
+     * Inserts in the given order; passing preorder IDs (from getAllIds)
+     * reconstructs the exact original tree shape.
      */
     public void buildFromIds(List<Integer> ids) {
         clear();

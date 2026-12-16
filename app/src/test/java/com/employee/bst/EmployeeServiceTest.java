@@ -181,6 +181,38 @@ class EmployeeServiceTest {
         }
 
         @Test
+        @DisplayName("Save/reload preserves the exact tree structure")
+        void saveReloadPreservesShape() throws IOException {
+            EmployeeService jsonService = new EmployeeService(new JsonStorage(), jsonFile);
+            //       50
+            //      /  \
+            //     30   70
+            //    /
+            //   20
+            jsonService.insertEmployee(50);
+            jsonService.insertEmployee(30);
+            jsonService.insertEmployee(70);
+            jsonService.insertEmployee(20);
+
+            List<Integer> beforePreorder = jsonService.getPreorder().stream()
+                .map(Employee::getId).toList();
+            int beforeHeight = jsonService.getHeight();
+
+            jsonService.save();
+
+            EmployeeService reloaded = new EmployeeService(new JsonStorage(), jsonFile);
+            reloaded.load();
+
+            assertEquals(4, reloaded.getCount());
+            assertEquals(beforePreorder, reloaded.getPreorder().stream()
+                .map(Employee::getId).toList());
+            assertEquals(beforeHeight, reloaded.getHeight());
+
+            // A sorted (inorder) rebuild would be right-skewed with a greater height.
+            assertEquals(2, reloaded.getHeight());
+        }
+
+        @Test
         @DisplayName("Load non-existent JSON returns empty")
         void loadNonExistentJson() throws IOException {
             EmployeeService jsonService = new EmployeeService(new JsonStorage(), jsonFile);

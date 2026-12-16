@@ -43,10 +43,10 @@ class BSTTest {
         }
 
         @Test
-        @DisplayName("Insert duplicate does not increase size")
+        @DisplayName("Insert duplicate returns false and does not increase size")
         void insertDuplicateNoSizeChange() {
-            bst.insert(new Employee(10));
-            bst.insert(new Employee(10));
+            assertTrue(bst.insert(new Employee(10)));
+            assertFalse(bst.insert(new Employee(10)));
             assertEquals(1, bst.size());
         }
 
@@ -180,6 +180,32 @@ class BSTTest {
             assertNull(bst.search(10));
             assertNotNull(bst.search(5));
             assertNotNull(bst.search(3));
+        }
+
+        @Test
+        @DisplayName("Deleting root with two children keeps BST valid and decrements size once")
+        void deleteRootWithTwoChildrenKeepsBstValid() {
+            //       10
+            //      /  \
+            //     5    15
+            //    / \  / \
+            //   3  7 12 20
+            bst.insert(new Employee(10));
+            bst.insert(new Employee(5));
+            bst.insert(new Employee(15));
+            bst.insert(new Employee(3));
+            bst.insert(new Employee(7));
+            bst.insert(new Employee(12));
+            bst.insert(new Employee(20));
+
+            assertTrue(bst.delete(10));
+            assertEquals(6, bst.size()); // Exactly one decrement for the whole operation.
+            assertNull(bst.search(10));
+            assertNotNull(bst.search(12)); // Inorder successor took the root's place.
+
+            // Remaining employees are still sorted and fully searchable.
+            assertEquals(List.of(3, 5, 7, 12, 15, 20),
+                bst.inorderTraversal().stream().map(Employee::getId).toList());
         }
     }
 
@@ -381,14 +407,19 @@ class BSTTest {
     @DisplayName("Persistence Helpers")
     class PersistenceHelpers {
         @Test
-        @DisplayName("getAllIds returns sorted IDs")
-        void getAllIdsSorted() {
+        @DisplayName("getAllIds returns preorder IDs (root, left, right)")
+        void getAllIdsPreorder() {
+            //       10
+            //      /  \
+            //     5    15
             bst.insert(new Employee(10));
             bst.insert(new Employee(5));
             bst.insert(new Employee(15));
 
             var ids = ((BSTImpl) bst).getAllIds();
-            assertEquals(List.of(5, 10, 15), ids);
+            assertEquals(List.of(10, 5, 15), ids);
+            assertEquals(List.of(10, 5, 15),
+                bst.preorderTraversal().stream().map(Employee::getId).toList());
         }
 
         @Test
@@ -400,6 +431,44 @@ class BSTTest {
             assertEquals(5, bst.size());
             assertEquals(List.of(3, 5, 7, 10, 15),
                 bst.inorderTraversal().stream().map(Employee::getId).toList());
+        }
+
+        @Test
+        @DisplayName("save/reload via preorder IDs preserves the exact tree shape")
+        void saveReloadPreservesShape() {
+            // A shape that sorting would destroy: the left child has its own
+            // left child, so inserting sorted IDs would right-skew the tree.
+            //       10
+            //      /  \
+            //     5    15
+            //    /
+            //   3
+            bst.insert(new Employee(10));
+            bst.insert(new Employee(5));
+            bst.insert(new Employee(15));
+            bst.insert(new Employee(3));
+
+            BSTImpl original = (BSTImpl) bst;
+            List<Integer> savedIds = original.getAllIds();
+            assertEquals(List.of(10, 5, 3, 15), savedIds);
+
+            BSTImpl reloaded = new BSTImpl();
+            reloaded.buildFromIds(savedIds); // Simulates storage.save() -> storage.load().
+
+            assertEquals(original.size(), reloaded.size());
+            assertEquals(original.height(), reloaded.height()); // Same shape, not right-skewed.
+            assertEquals(original.preorderTraversal().stream().map(Employee::getId).toList(),
+                reloaded.preorderTraversal().stream().map(Employee::getId).toList());
+            assertEquals(original.inorderTraversal().stream().map(Employee::getId).toList(),
+                reloaded.inorderTraversal().stream().map(Employee::getId).toList());
+            assertEquals(original.postorderTraversal().stream().map(Employee::getId).toList(),
+                reloaded.postorderTraversal().stream().map(Employee::getId).toList());
+
+            // Sanity check: a sorted rebuild of the same IDs would be right-skewed.
+            BSTImpl sortedRebuild = new BSTImpl();
+            sortedRebuild.buildFromIds(List.of(3, 5, 10, 15));
+            assertEquals(3, sortedRebuild.height());
+            assertTrue(reloaded.height() < sortedRebuild.height());
         }
     }
 }
